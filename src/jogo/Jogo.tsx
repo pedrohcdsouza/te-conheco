@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CARTAS, DESAFIOS, PRENDAS } from "@/dados/cartas";
 import { BotaoSom, Brilhos, semMovimento, vibrar } from "./efeitos";
-import { Fechadura, inicial } from "./icones";
+import { inicial } from "./icones";
 import { abrir, assuntoDe, avancar, cartaDe, comecar, devePrenda, deVoz, guardarSegredo, julgar, palpitar, porId, preencher, sortear, soDoCasal, temAposta, trocar, vencedor, veredito } from "./partida";
 import { acordarSom, tocar } from "./som";
 import type { Carta, Clima, Partida } from "./tipos";
@@ -57,6 +57,8 @@ export function Jogo({ conta, voltar }: { conta: boolean; voltar?: () => void })
     setVistas(ler(VISTAS, listaDeCartas, [])); setSalva(ajustar(ler<Partida | null>(PARTIDA, partidaValida, null)));
     setMesa(ler<MesaSalva>(MESA, (v) => Array.isArray(v.nomes) && v.nomes.length === 2, { nomes: ["", ""] }));
     setPronto(true); void enviar();
+    // Deixa as cenas prontas, para nenhuma carta abrir sem imagem.
+    for (const src of IMAGENS) new Image().src = src;
   }, [enviar]);
 
   const marcar = (id: string) => {
@@ -124,6 +126,10 @@ function Placar({ p, somar, campeao = null }: { p: Partida; somar?: boolean; cam
   return <div className="placar" role="group" aria-label="Placar">{casa(p.nomes[0], p.placar[0], quem === 0, campeao === 0 ? "campeao" : "")}{casa("Casal", p.pontos, Boolean(somar && p.ganhou), "casal")}{casa(p.nomes[1], p.placar[1], quem === 1, campeao === 1 ? "campeao" : "")}</div>;
 }
 
+// eslint-disable-next-line @next/next/no-img-element
+const Chave = () => <img src="/pecas/fechadura.webp" alt="" width={600} height={760} draggable={false} />;
+const IMAGENS = ["/cena.webp", "/pecas/fechadura.webp", ...["termometro", "euvoce", "lorota", "cabeca", "sintonia", "picante", "luz"].map((n) => `/cenas/${n}.webp`), ...["lilas", "vinho", "verde", "noite"].map((n) => `/pecas/${n}.webp`)];
+
 const Cena = ({ tom = "" }: { tom?: string }) => <div className={`cena ${tom}`} aria-hidden="true" />;
 
 function Rodada({ p, mudar, aoTrocar, voltar }: { p: Partida; mudar: (p: Partida) => void; aoTrocar: () => void; voltar?: () => void }) {
@@ -155,7 +161,7 @@ function Rodada({ p, mudar, aoTrocar, voltar }: { p: Partida; mudar: (p: Partida
   const H = ({ children }: { children: React.ReactNode }) => <h1 ref={titulo} tabIndex={-1}>{children}</h1>;
 
   if (p.etapa === "passar") return (
-    <main className="tela neutra"><BotaoSom /><Brilhos quantos={9} /><div className="chave"><Fechadura /></div>
+    <main className="tela neutra"><BotaoSom /><Brilhos quantos={9} /><div className="chave"><Chave /></div>
       <h1 ref={titulo} tabIndex={-1}>Celular com {p.nomes[p.comQuem]}</h1>
       <p>{p.destino === "palpite" ? `${p.nomes[1 - p.comQuem]} já respondeu. Agora é o seu palpite.` : c.tipo === "sintonia" ? "A próxima carta é dos dois. Fiquem de frente um para o outro." : deVoz(c) ? "A próxima carta é em voz alta, e você começa." : "A próxima carta é sobre você. Não deixe ninguém ver a tela."}</p>
       <button className="ouro" onClick={() => mudar({ ...p, etapa: p.destino })}>Estou com o celular</button>
@@ -198,7 +204,7 @@ function Rodada({ p, mudar, aoTrocar, voltar }: { p: Partida; mudar: (p: Partida
 
   if (p.etapa === "abrir") return (
     <main className={`tela neutra${abrindo ? " abrindo" : ""}`}><Brilhos quantos={9} /><h1 ref={titulo} tabIndex={-1}>Agora, olhem juntos</h1><p>Toquem na fechadura para abrir a resposta.</p>
-      <button type="button" className="chave viva" aria-label="Abrir a resposta" disabled={abrindo} onClick={() => { tocar("chave"); vibrar([15, 170, 25]); setAbrindo(true); }}><Fechadura /></button></main>
+      <button type="button" className="chave viva" aria-label="Abrir a resposta" disabled={abrindo} onClick={() => { tocar("chave"); vibrar([15, 170, 25]); setAbrindo(true); }}><Chave /></button></main>
   );
 
   const manchete = c.tipo === "sintonia" || c.tipo === "euvoce" ? (p.ganhou ? "Em sintonia." : "Cada um de um jeito.") : c.tipo === "lorota" ? (p.ganhou ? "Te peguei." : "Enganou direitinho!") : p.ganhou ? "Te conheço." : "Ainda não te conheço.";
@@ -305,10 +311,10 @@ function Portas({ quem, nomes, semente, clima, pronto, depois }: { quem: 0 | 1; 
     <h1 ref={titulo} tabIndex={-1}>{porta === null ? `${nomes[quem]}, escolha uma porta` : `A prenda de ${nomes[quem]}`}</h1>
     {porta === null
       ? <><p>{nivel === "luz" ? "Aqui a prenda é para valer. Coragem." : nivel === "picante" ? "Atrás de cada uma há uma prenda quente." : "Atrás de cada uma há uma prenda."}</p>
-          <div className="trio" key={rodada}>{PORTAS.map((i) => <button key={i} type="button" className={`porta p${i}`} aria-label={`Porta ${i + 1}`} onClick={() => escolher(i)}><Fechadura /></button>)}</div></>
+          <div className="trio" key={rodada}>{PORTAS.map((i) => <button key={i} type="button" className={`porta p${i}`} aria-label={`Porta ${i + 1}`} onClick={() => escolher(i)} />)}</div></>
       : <><div className={`batente p${porta}`}><div className="dentro" role="status"><p>{preencher(prenda.t, nomes, (1 - quem) as 0 | 1)}</p>
             {prenda.s && (resta === null ? <button type="button" className="relogio" onClick={() => setResta(prenda.s!)}>Começar {duracao(prenda.s)}</button> : <b className="relogio" key={resta > 59 ? "longo" : resta}>{!resta ? "Pago!" : resta < 60 ? resta : `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, "0")}`}</b>)}</div>
-            <div className={`porta folha p${porta}`} aria-hidden="true"><Fechadura /></div></div>
+            <div className={`porta folha p${porta}`} aria-hidden="true" /></div>
           {quente && <small className="centro">Só se os dois quiserem.</small>}
           <div className="acoes-prenda"><button className="ouro" onClick={pronto}>{depois}</button>
             <button type="button" className="texto" onClick={() => { setPorta(null); setResta(null); setRodada(rodada + 1); if (quente) setNivel(nivel === "luz" ? "picante" : "normal"); }}>{quente ? "É demais, quero uma mais leve" : "Não quero essa, abrir outra porta"}</button></div></>}
