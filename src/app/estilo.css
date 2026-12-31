@@ -20,7 +20,7 @@ small{font-size:14px;color:var(--lilas)}
 .centro{text-align:center;display:block}
 
 .inicio{justify-content:space-between}
-.inicio>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.inicio>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .titulo{position:relative;text-align:center;padding:calc(env(safe-area-inset-top) + 6.2dvh) 16px 0}
 .titulo h1{font-size:clamp(46px,14.6vw,66px)}.titulo p{font-size:18px;color:#e4dbff;margin-top:6px}
 .acoes{position:relative;display:flex;flex-direction:column;gap:6px;padding:96px 24px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,#12112cd9 42%,#12112c);text-align:center}
