@@ -10,5 +10,5 @@ Segue o padrão do repositório `foi-assim` (trabalho, tecnologia, segurança e 
 - As cartas não têm imagem própria. Todas usam `public/cena.webp`, e a cor muda por tipo no CSS.
 - Identidade: índigo `#1b1a3d`, lilás `#8a78d6`, âmbar `#ffb454`, creme `#fdf1e0`. Young Serif nos títulos e Outfit no texto. O símbolo é a fechadura.
 - Arte: `arte/inicio.py` gera a cena em 3D (Blender via `bpy`) e `arte/post.py` dá o acabamento.
-- As cartas Picantes e Luz Apagada são surpresa: nada fora da própria carta pode falar delas (início, regras, preparação, divulgação). O aviso de 18 anos fica. Quando aparecem, os dois podem pular.
+- As cartas Picantes e Luz Apagada são surpresa: nada fora da própria carta pode falar delas (início, regras, preparação, divulgação). O aviso de 18 anos fica. Quando aparecem, os dois podem pular. Não têm Acho nem Certeza: é acertar ou pagar prenda.
 - Antes de publicar: testes, typecheck, build e navegador em 390x844 e 360x640.

@@ -92,10 +92,18 @@ describe("partida", () => {
   it("três portas nunca repetem prenda, nem na rodada seguinte", () => {
     for (const l of Object.values(PRENDAS)) for (let s = 0; s < 40; s++) expect(new Set([0, 1, 2, 3, 4, 5].map((i) => l[(s + i) % l.length].t)).size).toBe(6);
   });
+  it("nas quentes não há aposta: acertar vale o máximo, e ficar sem ponto sempre dá prenda", () => {
+    for (const c of CARTAS.filter((x) => x.clima !== "normal")) {
+      const p = comecar(N, [c.id, "e02"]), voz = deVoz(c);
+      const bom = voz ? julgar(p, true) : abrir(palpitar(guardarSegredo(p, 1), 1)), ruim = voz ? julgar(p, false) : abrir(palpitar(guardarSegredo(p, 0), c.tipo === "termometro" ? 9 : 1));
+      expect([bom.ganhou, devePrenda(bom)], c.id).toEqual([bom.maximo - 2, false]);
+      expect([ruim.ganhou, devePrenda(ruim)], c.id).toEqual([0, true]);
+    }
+  });
   it("só errar na Certeza dá prenda, e depois dela o jogo segue", () => {
     const errar = (id: string, certeza: boolean) => abrir(palpitar(guardarSegredo(comecar(N, [id, "e02"]), 1), 3, certeza));
     expect([devePrenda(errar("e01", true)), devePrenda(errar("e01", false)), devePrenda(errar("t01", true))]).toEqual([true, false, false]);
-    expect([devePrenda(errar("e40", false)), devePrenda({ ...errar("t14", false), ganhou: 0 }), devePrenda(errar("e35", false))]).toEqual([true, true, false]);
+    expect([devePrenda(errar("e40", false)), devePrenda({ ...errar("t14", false), ganhou: 0 }), devePrenda(errar("e35", false))]).toEqual([true, true, true]);
     expect(avancar({ ...errar("e01", true), etapa: "prenda" })).toMatchObject({ indice: 1, etapa: "segredo", ganhou: 0 });
   });
   it("o celular troca de mãos uma vez por carta", () => {

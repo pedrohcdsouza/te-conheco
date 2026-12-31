@@ -192,7 +192,7 @@ function Rodada({ p, mudar, aoTrocar, voltar }: { p: Partida; mudar: (p: Partida
       {temAposta(c)
         ? <div className="dupla"><button className="contorno" disabled={valor === null} onClick={() => mudar(palpitar(p, valor!, false))}>Acho<small>vale 1 ponto</small></button>
             <button className="ouro" disabled={valor === null} onClick={() => mudar(palpitar(p, valor!, true))}>Certeza<small>vale 2, ou prenda</small></button></div>
-        : <button className="ouro" disabled={valor === null} onClick={() => mudar(palpitar(p, valor!))}>{c.tipo === "euvoce" ? "Guardar resposta" : "Dar o palpite"}</button>}
+        : <button className="ouro" disabled={valor === null} onClick={() => mudar(palpitar(p, valor!))}>{c.tipo === "euvoce" ? "Guardar resposta" : "Dar o palpite"}{quente && <small>{c.tipo === "euvoce" ? "combinou ou prenda" : "acertou ou prenda"}</small>}</button>}
       {quente && troca}
     </div></>);
 
@@ -220,7 +220,7 @@ function Rodada({ p, mudar, aoTrocar, voltar }: { p: Partida; mudar: (p: Partida
       return <div key={q} className={votos.length ? "votado" : ""}><i aria-hidden="true">{inicial(p.nomes[q])}</i><b>{p.nomes[q]}</b><small>{votos.length === 2 ? "Voto dos dois" : votos.length ? `Voto de ${votos[0]}` : "Nenhum voto"}</small></div>; })}</div>}
     <div className="cartao"><b>{DESAFIOS.has(c.id) ? `Desafio para ${soDoCasal(c) ? "os dois" : p.nomes[a]}` : soDoCasal(c) ? "Conversem sobre isso" : `${p.nomes[a]}, agora é com você`}</b>{t(c.conta)}<small>{!DESAFIOS.has(c.id) ? "Em voz alta e sem valer ponto, só para conversar." : quente ? "Não vale ponto. Só se os dois quiserem." : "Não vale ponto, é só pela graça."}</small></div>
     <div className="fim-painel">{devePrenda(p)
-      ? <button className="ouro perigo" onClick={() => mudar({ ...p, etapa: "prenda" })}>{p.nomes[outro]} errou{p.certeza ? " na Certeza" : ""}<small>Hora da prenda</small></button>
+      ? <button className="ouro perigo" onClick={() => mudar({ ...p, etapa: "prenda" })}>{c.tipo === "euvoce" ? "Não combinou" : c.tipo === "lorota" ? `${p.nomes[outro]} caiu na lorota` : `${p.nomes[outro]} errou${temAposta(c) ? " na Certeza" : ""}`}<small>{c.tipo === "euvoce" ? `${p.nomes[outro]} paga a prenda` : "Hora da prenda"}</small></button>
       : <button className="ouro" onClick={() => mudar(avancar(p))}>{ultima ? "Ver o que descobrimos" : "Próxima carta"}</button>}</div>
   </>, `aberta ${p.ganhou ? "acertou" : "errou"}${c.tipo === "termometro" ? " com-vidro" : c.tipo === "lorota" || c.tipo === "cabeca" ? "" : " com-marcas"}`);
 }

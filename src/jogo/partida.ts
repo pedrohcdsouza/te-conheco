@@ -74,7 +74,8 @@ export function sortear(vistas: ReadonlySet<string>, sorte: Sorteio = Math.rando
   return { cartas: ordenar(mao, sorte).map((c) => c.id), recomecar: false };
 }
 
-export const temAposta = (c: Carta) => c.tipo === "escolha";
+/** Só as normais têm Acho ou Certeza. Nas quentes é acertar ou pagar prenda. */
+export const temAposta = (c: Carta) => c.tipo === "escolha" && c.clima === "normal";
 /** Cartas de voz: ninguém digita a resposta, e quem está com o celular diz se valeu. */
 export const deVoz = (c: Carta) => c.tipo === "cabeca" || c.tipo === "sintonia" || c.tipo === "lorota";
 export const assuntoDe = (p: Partida) => (p.indice % 2) as 0 | 1;
@@ -98,7 +99,7 @@ export const palpitar = (p: Partida, valor: number, certeza = false): Partida =>
 export function pontuar(c: Carta, segredo: number, palpite: number, certeza: boolean): number {
   if (c.tipo === "termometro") { const d = Math.abs(segredo - palpite); return d <= 1 ? 2 : d === 2 ? 1 : 0; }
   if (segredo !== palpite) return 0;
-  return temAposta(c) && certeza ? 2 : 1;
+  return temAposta(c) && !certeza ? 1 : valorMaximo(c);
 }
 
 export function textoResposta(c: Carta, valor: number, nomes: [string, string], assunto: 0 | 1): string {
@@ -122,11 +123,8 @@ export function abrir(p: Partida): Partida {
 export const julgar = (p: Partida, valeu: boolean): Partida =>
   p.etapa === "resultado" || p.etapa === "prenda" ? p : concluir({ ...p, valeu }, valeu ? valorMaximo(cartaDe(p)) : 0, "");
 
-/** Errar na Certeza custa uma prenda. Nas cartas Luz Apagada, qualquer palpite errado custa. */
-export const devePrenda = (p: Partida) => {
-  const c = cartaDe(p);
-  return p.ganhou === 0 && !deVoz(c) && !soDoCasal(c) && (c.clima === "luz" || (temAposta(c) && p.certeza));
-};
+/** Errar na Certeza custa uma prenda. Nas cartas quentes, ficar sem ponto sempre custa. */
+export const devePrenda = (p: Partida) => p.ganhou === 0 && (cartaDe(p).clima !== "normal" || (temAposta(cartaDe(p)) && p.certeza));
 
 export function avancar(p: Partida): Partida {
   if (p.etapa !== "resultado" && p.etapa !== "prenda") return p;
