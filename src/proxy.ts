@@ -20,4 +20,4 @@ export async function proxy(request: NextRequest) {
   await supabase.auth.getClaims();
   return resposta;
 }
-export const config = { matcher: ["/((?!_next/|.*\\.(?:webp|png|svg|ico|webmanifest)$).*)"] };
+export const config = { matcher: ["/((?!_next/|sw\\.js|.*\\.(?:webp|png|svg|ico|webmanifest)$).*)"] };

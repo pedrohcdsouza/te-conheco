@@ -28,6 +28,10 @@ Usa o projeto Supabase `foi-assim`. A migração de `supabase/migrations` já es
 2. Na Vercel, preencha `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`.
 3. Mude `TE_CONHECO_MODO` para `release` e publique de novo.
 
+## Sem internet
+
+O jogo é um PWA: pode ser instalado e, depois da primeira visita, abre e joga sem internet. Cada publicação atualiza a cópia do celular quando o jogo é fechado e aberto de novo.
+
 ## Testes
 
 ```bash

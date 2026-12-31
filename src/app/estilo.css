@@ -26,6 +26,7 @@ small{font-size:14px;color:var(--lilas)}
 .acoes{position:relative;display:flex;flex-direction:column;gap:6px;padding:96px 24px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,#12112cd9 42%,#12112c);text-align:center}
 .google{flex-direction:row;gap:10px;background:#fff;color:#1f1f1f;font-size:16px;margin-top:6px}
 .conta{display:flex;align-items:center;justify-content:space-between;text-align:left}.conta .texto{margin:0}
+.lado-a-lado{display:flex;justify-content:center;flex-wrap:wrap}.lado-a-lado .texto{margin:0;padding:11px 10px}.offline{color:#a9e6bf;font-size:14px}
 .rodape{display:flex;justify-content:center;gap:12px}.rodape a{color:var(--lilas);font-size:14px;padding:12px 10px}
 
 .cena{position:absolute;inset:0 0 auto;height:min(39dvh,340px);background:url(/cena.webp) 50% 30%/cover;-webkit-mask:linear-gradient(#000 58%,transparent);mask:linear-gradient(#000 58%,transparent)}

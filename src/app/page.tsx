@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ComoSeJoga } from "@/jogo/ComoSeJoga";
 import { Brilhos } from "@/jogo/efeitos";
+import { Instalar } from "@/jogo/Instalar";
 import { Google } from "@/jogo/icones";
 import { modo } from "@/servidor/config";
 import { jogadorAtual } from "@/servidor/supabase";
@@ -24,7 +25,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         {jogador
           ? <form action={sair} className="conta"><span>Cartas guardadas na conta de <b>{jogador.nome}</b></span><button className="texto">Sair</button></form>
           : release && <a className="google" href="/auth/google"><Google />Guardar as cartas vistas com Google</a>}
-        <ComoSeJoga />
+        <div className="lado-a-lado"><ComoSeJoga /><Instalar /></div>
         <small>{release ? "" : "Versão beta. "}Para casais maiores de 18 anos.</small>
         <nav className="rodape"><Link href="/privacidade">Privacidade</Link><Link href="/termos">Termos</Link></nav>
       </div>

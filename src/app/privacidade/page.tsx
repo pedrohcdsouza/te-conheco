@@ -10,7 +10,7 @@ export default function Privacidade() {
       <p>Válida a partir de 31 de dezembro de 2026.</p>
       <p>O Te Conheço é um jogo de cartas para casais em teconheco.pedrohcdsouza.com.br, mantido por Pedro Souza.</p>
       <h2>Suas respostas ficam no celular</h2>
-      <p>Os nomes, as respostas e os palpites não são enviados para nós. Eles ficam no navegador do aparelho. A partida é apagada quando termina, e os nomes ficam guardados para a próxima. Para apagar tudo, limpe os dados do site no navegador.</p>
+      <p>Os nomes, as respostas e os palpites não são enviados para nós. Eles ficam no navegador do aparelho. A partida é apagada quando termina, e os nomes ficam guardados para a próxima. O celular também guarda uma cópia do jogo, para funcionar sem internet. Para apagar tudo, limpe os dados do site no navegador.</p>
       <h2>Dados que usamos</h2>
       <ul>
         <li><strong>Sem conta:</strong> só os registros técnicos da hospedagem, como endereço IP, navegador e horário de acesso.</li>

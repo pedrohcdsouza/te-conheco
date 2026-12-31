@@ -12,3 +12,4 @@ Segue o padrão do repositório `foi-assim` (trabalho, tecnologia, segurança e 
 - Arte: `arte/inicio.py` gera a cena em 3D (Blender via `bpy`) e `arte/post.py` dá o acabamento.
 - As cartas Picantes e Luz Apagada são surpresa: nada fora da própria carta pode falar delas (início, regras, preparação, divulgação). O aviso de 18 anos fica. Quando aparecem, os dois podem pular. Não têm Acho nem Certeza: é acertar ou pagar prenda.
 - Antes de publicar: testes, typecheck, build e navegador em 390x844 e 360x640.
+- PWA: `src/app/sw.js/route.ts` monta a cópia para jogar sem internet na construção, com todas as imagens de `public`. A partida nunca pode depender da rede. Teste sempre com o servidor desligado.
