@@ -2,6 +2,8 @@
 
 Jogo de cartas para casais, no celular. Um responde em segredo, o outro adivinha. Para maiores de 18 anos.
 
+No ar em https://teconheco.pedrohcdsouza.com.br
+
 São 100 cartas de seis tipos, em partidas de 10. Nenhuma se repete até o baralho acabar.
 
 ## Rodar
@@ -31,6 +33,17 @@ Usa o projeto Supabase `foi-assim`. A migração de `supabase/migrations` já es
 ## Sem internet
 
 O jogo é um PWA: pode ser instalado e, depois da primeira visita, abre e joga sem internet. Cada publicação atualiza a cópia do celular quando o jogo é fechado e aberto de novo.
+
+## Onde está cada coisa
+
+| Pasta | Conteúdo |
+|---|---|
+| `src/dados` | cartas e prendas |
+| `src/jogo` | regras, telas, sons e efeitos |
+| `src/servidor`, `src/app` | páginas, login e cópia para jogar sem internet |
+| `supabase/migrations` | banco |
+| `arte` | cenas, fechadura e portas em 3D |
+| `testes` | regras e banco |
 
 ## Testes
 
