@@ -19,3 +19,4 @@ Segue o padrão do repositório `foi-assim` (trabalho, tecnologia, segurança e 
 - Mantenha o repositório privado: as cartas e as surpresas estão no código.
 - Antes de publicar: testes, typecheck, build e navegador em 390x844 e 360x640.
 - PWA: `src/app/sw.js/route.ts` monta a cópia para jogar sem internet na construção, com todas as imagens de `public`. A partida nunca pode depender da rede. Teste sempre com o servidor desligado.
+- Som no Safari: o áudio só liga com um toque e pode ficar mudo quando a página sai da tela. Por isso `acordarSom()` em `src/jogo/som.ts` monta tudo de novo no primeiro toque depois da volta. Toca mesmo no modo silencioso do iPhone. Não tire isso.

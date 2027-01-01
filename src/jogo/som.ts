@@ -10,16 +10,35 @@ export function ligarSom(v: boolean) {
   ligado = v; try { localStorage.setItem(CHAVE, v ? "sim" : "nao"); } catch {}
   if (saida && ctx) saida.gain.setTargetAtTime(v ? 0.55 : 0, ctx.currentTime, 0.02);
 }
-/** O navegador só libera áudio depois de um toque. */
+/** O Safari pode calar o áudio quando a página sai da tela, mesmo dizendo que ele está ativo. */
+let refazer = false, relogio = { audio: -1, visto: 0 };
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => {
+  if (ctx && !document.hidden && /apple/i.test(navigator.vendor ?? "")) refazer = true;
+});
+function montar() {
+  const velho = ctx;
+  // No iPhone: toca mesmo no modo silencioso. Quem não quer som usa o botão do jogo.
+  const sessao = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (sessao) sessao.type = "playback";
+  ctx = new AudioContext(); saida = ctx.createGain(); saida.gain.value = somLigado() ? 0.55 : 0;
+  const eco = ctx.createDelay(1), volta = ctx.createGain(), abafa = ctx.createBiquadFilter(), limite = ctx.createDynamicsCompressor();
+  eco.delayTime.value = 0.19; volta.gain.value = 0.26; abafa.type = "lowpass"; abafa.frequency.value = 2200;
+  saida.connect(limite); saida.connect(eco); eco.connect(abafa); abafa.connect(volta); volta.connect(eco); volta.connect(limite); limite.connect(ctx.destination);
+  refazer = false; relogio = { audio: -1, visto: 0 };
+  void velho?.close().catch(() => {});
+}
+/** A cada toque: cria o áudio, retoma ou monta de novo se ele travou. O navegador só libera áudio depois de um toque. */
 export function acordarSom() {
   try {
-    if (!ctx) {
-      ctx = new AudioContext(); saida = ctx.createGain(); saida.gain.value = somLigado() ? 0.55 : 0;
-      const eco = ctx.createDelay(1), volta = ctx.createGain(), abafa = ctx.createBiquadFilter(), limite = ctx.createDynamicsCompressor();
-      eco.delayTime.value = 0.19; volta.gain.value = 0.26; abafa.type = "lowpass"; abafa.frequency.value = 2200;
-      saida.connect(limite); saida.connect(eco); eco.connect(abafa); abafa.connect(volta); volta.connect(eco); volta.connect(limite); limite.connect(ctx.destination);
+    const agora = performance.now();
+    const travou = !!ctx && ctx.state === "running" && relogio.audio === ctx.currentTime && agora - relogio.visto > 700;
+    if (!ctx || refazer || travou || ctx.state === "closed") montar();
+    const c = ctx!;
+    if (c.state !== "running") {
+      void c.resume().catch(() => {});
+      setTimeout(() => { if (ctx === c && c.state !== "running") refazer = true; }, 400);
     }
-    if (ctx.state !== "running") void ctx.resume().catch(() => {});
+    if (relogio.audio !== c.currentTime) relogio = { audio: c.currentTime, visto: agora };
   } catch {}
 }
 
