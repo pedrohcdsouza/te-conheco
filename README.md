@@ -4,7 +4,7 @@ Jogo de cartas para casais, no celular. Um responde em segredo, o outro adivinha
 
 No ar em https://teconheco.pedrohcdsouza.com.br
 
-São 100 cartas de seis tipos, em partidas de 10. Nenhuma se repete até o baralho acabar.
+São 150 cartas de seis tipos, em partidas de 10. Nenhuma se repete até o baralho acabar.
 
 ## Rodar
 

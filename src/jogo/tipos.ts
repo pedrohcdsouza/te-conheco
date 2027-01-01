@@ -10,7 +10,7 @@ export type Partida = {
   nomes: [string, string]; cartas: string[]; indice: number; etapa: Etapa;
   /** Quem está com o celular, e para qual etapa ir depois que ele trocar de mãos. */
   comQuem: 0 | 1; destino: Etapa;
-  segredo: number | null; palpite: number | null; certeza: boolean; valeu: boolean | null; prenda: number;
+  segredo: number | null; palpite: number | null; certeza: boolean; valeu: boolean | null;
   /** Pontos de quem acertou o palpite. "pontos" é o placar do casal: a soma dos dois mais as cartas de combinar. */
   placar: [number, number]; pontos: number; maximo: number; ganhou: number; descobertas: Descoberta[];
 };

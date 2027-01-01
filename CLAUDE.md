@@ -13,8 +13,8 @@ Segue o padrão do repositório `foi-assim` (trabalho, tecnologia, segurança e 
   - `inicio.py` faz a abertura e `cenas.py` faz a cena de cada dinâmica. As duas passam por `post.py`.
   - `pecas.py` faz a fechadura e as portas, com fundo transparente. Já sai pronto.
   - Teste em 40% do tamanho antes da versão final, que leva alguns minutos por cena.
-- As cartas Picantes e Luz Apagada são surpresa: nada fora da própria carta pode falar delas (início, regras, preparação, divulgação). O aviso de 18 anos fica. Quando aparecem, os dois podem pular. Não têm Acho nem Certeza: é acertar ou pagar prenda.
-- Prendas: três degraus em `cartas.ts`, alternando fazer e dizer. Na normal, só errar na Certeza da Escolha custa prenda; nas quentes, todo erro custa.
+- As cartas Picantes e Luz Apagada são surpresa: nada fora da própria carta pode falar delas (início, regras, preparação, divulgação). O aviso de 18 anos fica. Quando aparecem, dá para trocar por outra do mesmo clima, nunca por uma mais leve. Não têm Acho nem Certeza: é acertar ou pagar prenda.
+- Prendas: três climas em `cartas.ts`, com metade de fazer e metade de dizer (`d: true`). As três portas sempre misturam os dois tipos, e as já abertas não voltam até a lista acabar. Na normal, só errar na Certeza da Escolha custa prenda; nas quentes, todo erro custa.
 - Publicação: projeto `te-conheco` na Vercel. Um envio para `main` publica em https://teconheco.pedrohcdsouza.com.br. O DNS fica na Hostinger.
 - Mantenha o repositório privado: as cartas e as surpresas estão no código.
 - Antes de publicar: testes, typecheck, build e navegador em 390x844 e 360x640.

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CARTAS, DESAFIOS, PRENDAS } from "@/dados/cartas";
-import { abrir, assuntoDe, avancar, cartaDe, chances, comecar, devePrenda, deVoz, guardarSegredo, julgar, palpitar, pontuar, porId, preencher, sortear, trocar } from "@/jogo/partida";
+import { abrir, assuntoDe, avancar, cartaDe, chances, comecar, devePrenda, deVoz, guardarSegredo, julgar, palpitar, pontuar, porId, preencher, sortear, sortearPrendas, trocar } from "@/jogo/partida";
 import type { Partida } from "@/jogo/tipos";
 
 function semente(n: number) { return () => { n = (n * 1664525 + 1013904223) % 4294967296; return n / 4294967296; }; }
@@ -12,35 +12,35 @@ const jogarCarta = (id: string) => {
 };
 
 describe("cartas", () => {
-  it("são 100, sem id nem pergunta repetida", () => {
-    expect(CARTAS).toHaveLength(100); expect(new Set(CARTAS.map((c) => c.id)).size).toBe(100);
-    expect(new Set(CARTAS.map((c) => c.p.toLowerCase())).size).toBe(100);
+  it("são 150, sem id nem pergunta repetida", () => {
+    expect(CARTAS).toHaveLength(150); expect(new Set(CARTAS.map((c) => c.id)).size).toBe(150);
+    expect(new Set(CARTAS.map((c) => c.p.toLowerCase())).size).toBe(150);
   });
   it("todo desafio é de uma carta que existe", () => { for (const id of DESAFIOS) expect(porId.has(id), id).toBe(true); });
-  it("85 normais, 10 picantes e 5 Luz Apagada", () => {
+  it("122 normais, 18 picantes e 10 Luz Apagada", () => {
     const n = (k: string) => CARTAS.filter((c) => c.clima === k).length;
-    expect([n("normal"), n("picante"), n("luz")]).toEqual([85, 10, 5]);
+    expect([n("normal"), n("picante"), n("luz")]).toEqual([122, 18, 10]);
   });
   it("cabem na tela e não sobra marcador", () => {
     for (const c of CARTAS) for (const t of [c.p, c.g, c.conta, ...(c.opcoes ?? []), ...(c.pontas ?? [])]) {
       expect(t.length, `${c.id}: ${t}`).toBeLessThanOrEqual(100); expect(preencher(t, N, 0)).not.toMatch(/[{}]/);
     }
-    for (const t of Object.values(PRENDAS).flat().map((x) => x.t)) { expect(t.length).toBeLessThanOrEqual(80); expect(preencher(t, N, 1)).not.toMatch(/[{}]/); }
+    for (const t of Object.values(PRENDAS).flat().map((x) => x.t)) { expect(t.length).toBeLessThanOrEqual(88); expect(preencher(t, N, 1)).not.toMatch(/[{}]/); }
   });
 });
 
 describe("baralho", () => {
-  it("mostra as 100 cartas em 10 partidas, sem repetir", () => {
+  it("mostra as 150 cartas em 15 partidas, sem repetir", () => {
     for (let s = 1; s <= 60; s++) {
       const sorte = semente(s), vistas = new Set<string>();
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 15; i++) {
         const r = sortear(vistas, sorte); expect(r.recomecar).toBe(false); expect(r.cartas).toHaveLength(10);
         for (const id of r.cartas) { expect(vistas.has(id)).toBe(false); vistas.add(id); }
         const quentes = r.cartas.filter((id) => porId.get(id)!.clima !== "normal");
         expect(quentes.length).toBeLessThanOrEqual(3);
         if (i < 6) expect(new Set(r.cartas.map((id) => porId.get(id)!.tipo)).size).toBeGreaterThanOrEqual(4);
       }
-      expect(vistas.size).toBe(100);
+      expect(vistas.size).toBe(150);
       const fim = sortear(vistas, sorte); expect(fim.recomecar).toBe(true); expect(new Set(fim.cartas).size).toBe(10);
     }
   });
@@ -81,16 +81,24 @@ describe("partida", () => {
   });
   it("os dois têm as mesmas chances em todo o baralho", () => {
     for (let s = 1; s <= 40; s++) { const vistas = new Set<string>(), sorte = semente(s);
-      for (let i = 0; i < 10; i++) { const r = sortear(vistas, sorte).cartas; r.forEach((id) => vistas.add(id));
+      for (let i = 0; i < 15; i++) { const r = sortear(vistas, sorte).cartas; r.forEach((id) => vistas.add(id));
         const [a, b] = chances(r.map((id) => porId.get(id)!)); expect(Math.abs(a - b)).toBe(0); }
       const f = chances(sortear(vistas, sorte).cartas.map((id) => porId.get(id)!)); expect(f[0]).toBe(f[1]); }
   });
-  it("são 64 prendas, sem repetir", () => {
-    expect(Object.values(PRENDAS).map((l) => l.length)).toEqual([32, 16, 16]);
-    expect(new Set(Object.values(PRENDAS).flat().map((x) => x.t)).size).toBe(64);
+  it("são 140 prendas, sem repetir, metade de fazer e metade de dizer", () => {
+    expect(Object.values(PRENDAS).map((l) => [l.length, l.filter((x) => x.d).length])).toEqual([[60, 30], [40, 20], [40, 20]]);
+    expect(new Set(Object.values(PRENDAS).flat().map((x) => x.t)).size).toBe(140);
   });
-  it("três portas nunca repetem prenda, nem na rodada seguinte", () => {
-    for (const l of Object.values(PRENDAS)) for (let s = 0; s < 40; s++) expect(new Set([0, 1, 2, 3, 4, 5].map((i) => l[(s + i) % l.length].t)).size).toBe(6);
+  it("as portas misturam fazer e dizer, e só repetem prenda quando a lista acaba", () => {
+    for (const clima of ["normal", "picante", "luz"] as const) for (let s = 1; s < 20; s++) {
+      const sorte = semente(s), abertas = new Set<string>(); let r = sortearPrendas(clima, abertas, sorte);
+      while (!r.recomecar) {
+        expect(new Set(r.trio.map((x) => x.t)).size).toBe(3); expect(r.trio.filter((x) => x.d).length % 3).not.toBe(0);
+        for (const x of r.trio) { expect(PRENDAS[clima]).toContain(x); expect(abertas.has(x.t)).toBe(false); }
+        abertas.add(r.trio[0].t); r = sortearPrendas(clima, abertas, sorte);
+      }
+      expect(abertas.size).toBeGreaterThanOrEqual(PRENDAS[clima].length / 2); expect(r.trio).toHaveLength(3);
+    }
   });
   it("nas quentes não há aposta: acertar vale o máximo, e ficar sem ponto sempre dá prenda", () => {
     for (const c of CARTAS.filter((x) => x.clima !== "normal")) {
@@ -115,12 +123,15 @@ describe("partida", () => {
     expect([pontuar(t, 5, 5, false), pontuar(t, 5, 6, false), pontuar(t, 5, 7, false), pontuar(t, 5, 8, false)]).toEqual([2, 2, 1, 0]);
     expect([pontuar(e, 1, 1, false), pontuar(e, 1, 1, true), pontuar(e, 1, 2, true)]).toEqual([1, 2, 0]);
   });
-  it("pular uma picante traz uma normal, limpa o segredo e volta ao assunto", () => {
-    let p = comecar(N, ["e40", ...sortear(new Set(["e40"]), semente(2)).cartas.slice(1)]);
-    p = guardarSegredo({ ...p, etapa: "segredo" }, 2); p = { ...p, etapa: "palpite" };
-    const q = trocar(p, new Set(), semente(5));
-    expect(cartaDe(q).clima).toBe("normal"); expect(q.segredo).toBeNull(); expect(q).toMatchObject({ etapa: "passar", comQuem: 0, destino: "segredo" });
-    expect(new Set(q.cartas).size).toBe(10);
+  it("trocar uma carta quente traz outra do mesmo clima, e só vira normal quando elas acabam", () => {
+    const quentes = new Set(CARTAS.filter((c) => c.clima !== "normal").map((c) => c.id));
+    let p: Partida = { ...guardarSegredo({ ...comecar(N, ["e40", ...sortear(quentes, semente(2)).cartas.slice(1)]), etapa: "segredo" }, 2), etapa: "palpite" };
+    const vistas = new Set<string>();
+    for (let i = 0; i < 9; i++) {
+      vistas.add(p.cartas[0]); p = trocar(p, vistas, semente(5 + i));
+      expect(cartaDe(p).clima).toBe("luz"); expect(vistas.has(p.cartas[0])).toBe(false); expect(p.segredo).toBeNull(); expect(p.comQuem).toBe(0); expect(new Set(p.cartas).size).toBe(10);
+    }
+    vistas.add(p.cartas[0]); expect(cartaDe(trocar(p, vistas, semente(3))).clima).toBe("normal");
   });
   it("tocar duas vezes não soma pontos nem pula carta", () => {
     let p = comecar(N, ["e01", "e02"]); p = abrir(palpitar(guardarSegredo(p, 1), 1, true));

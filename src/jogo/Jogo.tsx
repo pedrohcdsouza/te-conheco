@@ -4,13 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CARTAS, DESAFIOS, PRENDAS } from "@/dados/cartas";
 import { BotaoSom, Brilhos, semMovimento, vibrar } from "./efeitos";
 import { inicial } from "./icones";
-import { abrir, assuntoDe, avancar, cartaDe, comecar, devePrenda, deVoz, guardarSegredo, julgar, palpitar, porId, preencher, sortear, soDoCasal, temAposta, trocar, vencedor, veredito } from "./partida";
+import { abrir, assuntoDe, avancar, cartaDe, comecar, devePrenda, deVoz, guardarSegredo, julgar, palpitar, porId, preencher, sortear, soDoCasal, sortearPrendas, temAposta, trocar, vencedor, veredito } from "./partida";
 import { acordarSom, tocar } from "./som";
 import type { Carta, Clima, Partida } from "./tipos";
 
 const TIPO = { escolha: "Escolha", termometro: "Termômetro", lorota: "Verdade ou lorota", euvoce: "Eu ou você", cabeca: "De cabeça", sintonia: "Sintonia" };
 const SELO = { normal: "", picante: "Picante", luz: "Luz Apagada" };
-const VISTAS = "te-conheco:vistas", PENDENTES = "te-conheco:pendentes", PARTIDA = "te-conheco:partida", MESA = "te-conheco:mesa";
+const VISTAS = "te-conheco:vistas", PENDENTES = "te-conheco:pendentes", PARTIDA = "te-conheco:partida", PRENDAS_ABERTAS = "te-conheco:prendas", MESA = "te-conheco:mesa";
 type MesaSalva = { nomes: [string, string] };
 
 function ler<T>(chave: string, valido: (v: any) => boolean, padrao: T): T {
@@ -170,10 +170,10 @@ function Rodada({ p, mudar, aoTrocar, voltar }: { p: Partida; mudar: (p: Partida
   );
 
   const quente = c.clima !== "normal", ultima = p.indice + 1 === p.cartas.length;
-  if (p.etapa === "prenda") return <Portas quem={outro} nomes={p.nomes} semente={p.prenda} clima={c.clima} pronto={() => mudar(avancar(p))} depois={ultima ? "Ver o que descobrimos" : "Próxima carta"} />;
+  if (p.etapa === "prenda") return <Portas quem={outro} nomes={p.nomes} clima={c.clima} pronto={() => mudar(avancar(p))} depois={ultima ? "Ver o que descobrimos" : "Próxima carta"} />;
   const topo = <header className="topo"><span>{TIPO[c.tipo]}{quente && <b className={c.clima}>{SELO[c.clima]}</b>}</span><span>Carta {p.indice + 1} de {p.cartas.length}</span></header>;
   const tela = (conteudo: React.ReactNode, classe = "") => <main className={`tela rodada ${c.clima} ${classe}`}><Cena tom={quente ? c.clima : c.tipo} />{topo}<div className="painel">{conteudo}</div></main>;
-  const troca = <button type="button" className="texto" onClick={aoTrocar}>Pular esta carta</button>;
+  const troca = <button type="button" className="texto" onClick={aoTrocar}>{quente ? "Trocar por outra" : "Pular esta carta"}</button>;
 
   if (p.etapa === "segredo") {
     if (c.tipo === "sintonia") return tela(<Sintonia pergunta={t(c.p)} nomes={p.nomes} julgar={(v) => mudar(julgar(p, v))} troca={troca} />);
@@ -296,28 +296,34 @@ function Sintonia({ pergunta, nomes, julgar, troca }: { pergunta: string; nomes:
 const PORTAS = [0, 1, 2];
 const duracao = (s: number) => (s < 60 ? `${s} segundos` : s === 60 ? "1 minuto" : `${s / 60} minutos`);
 /** Quem deve a prenda escolhe uma de três portas. A prenda está atrás dela. */
-function Portas({ quem, nomes, semente, clima, pronto, depois }: { quem: 0 | 1; nomes: [string, string]; semente: number; clima: Clima; pronto: () => void; depois: string }) {
-  const [nivel, setNivel] = useState(clima), [rodada, setRodada] = useState(0), [porta, setPorta] = useState<number | null>(null), [resta, setResta] = useState<number | null>(null);
+function Portas({ quem, nomes, clima, pronto, depois }: { quem: 0 | 1; nomes: [string, string]; clima: Clima; pronto: () => void; depois: string }) {
+  // As prendas já abertas ficam lembradas no celular, para não voltarem antes de a lista acabar.
+  const tirar = () => {
+    const abertas = ler<string[]>(PRENDAS_ABERTAS, Array.isArray, []), r = sortearPrendas(clima, new Set(abertas));
+    if (r.recomecar) gravar(PRENDAS_ABERTAS, abertas.filter((t) => !PRENDAS[clima].some((x) => x.t === t)));
+    return r.trio;
+  };
+  const [trio, setTrio] = useState(tirar), [rodada, setRodada] = useState(0), [porta, setPorta] = useState<number | null>(null), [resta, setResta] = useState<number | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
-  const lista = PRENDAS[nivel], quente = nivel !== "normal", prenda = lista[(semente + rodada * 3 + (porta ?? 0)) % lista.length];
-  useEffect(() => { titulo.current?.focus({ preventScroll: true }); tocar(nivel === "normal" ? "carta" : nivel); }, [nivel]);
+  const quente = clima !== "normal", prenda = trio[porta ?? 0], texto = preencher(prenda.t, nomes, (1 - quem) as 0 | 1);
+  useEffect(() => { titulo.current?.focus({ preventScroll: true }); tocar(clima === "normal" ? "carta" : clima); }, [clima]);
   useEffect(() => {
     if (!resta) return;
     const t = setTimeout(() => { setResta(resta - 1); if (resta === 1) { tocar("ja"); vibrar(60); } else if (resta <= 4) tocar("conta"); }, 1000);
     return () => clearTimeout(t);
   }, [resta]);
-  const escolher = (i: number) => { setPorta(i); tocar("chave"); vibrar([15, 170, 25]); setTimeout(() => tocar("porta"), semMovimento() ? 0 : 480); };
-  return <main className={`tela portas ${nivel}`}><Brilhos quantos={10} />
+  const escolher = (i: number) => { setPorta(i); gravar(PRENDAS_ABERTAS, [...ler<string[]>(PRENDAS_ABERTAS, Array.isArray, []), trio[i].t]); tocar("chave"); vibrar([15, 170, 25]); setTimeout(() => tocar("porta"), semMovimento() ? 0 : 480); };
+  return <main className={`tela portas ${clima}`}><Brilhos quantos={10} />
     <h1 ref={titulo} tabIndex={-1}>{porta === null ? `${nomes[quem]}, escolha uma porta` : `A prenda de ${nomes[quem]}`}</h1>
     {porta === null
-      ? <><p>{nivel === "luz" ? "Aqui a prenda é para valer. Coragem." : nivel === "picante" ? "Atrás de cada uma há uma prenda quente." : "Atrás de cada uma há uma prenda."}</p>
+      ? <><p>{clima === "luz" ? "Aqui a prenda é para valer. Coragem." : clima === "picante" ? "Atrás de cada uma há uma prenda quente." : "Atrás de cada uma há uma prenda."}</p>
           <div className="trio" key={rodada}>{PORTAS.map((i) => <button key={i} type="button" className={`porta p${i}`} aria-label={`Porta ${i + 1}`} onClick={() => escolher(i)} />)}</div></>
-      : <><div className={`batente p${porta}`}><div className="dentro" role="status"><p>{preencher(prenda.t, nomes, (1 - quem) as 0 | 1)}</p>
+      : <><div className={`batente p${porta}`}><div className="dentro" role="status"><p className={texto.length > 62 ? "longo" : ""}>{texto}</p>
             {prenda.s && (resta === null ? <button type="button" className="relogio" onClick={() => setResta(prenda.s!)}>Começar {duracao(prenda.s)}</button> : <b className="relogio" key={resta > 59 ? "longo" : resta}>{!resta ? "Pago!" : resta < 60 ? resta : `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, "0")}`}</b>)}</div>
             <div className={`porta folha p${porta}`} aria-hidden="true" /></div>
           {quente && <small className="centro">Só se os dois quiserem.</small>}
           <div className="acoes-prenda"><button className="ouro" onClick={pronto}>{depois}</button>
-            <button type="button" className="texto" onClick={() => { setPorta(null); setResta(null); setRodada(rodada + 1); if (quente) setNivel(nivel === "luz" ? "picante" : "normal"); }}>{quente ? "É demais, quero uma mais leve" : "Não quero essa, abrir outra porta"}</button></div></>}
+            <button type="button" className="texto" onClick={() => { setPorta(null); setResta(null); setTrio(tirar()); setRodada(rodada + 1); }}>Trocar por outra</button></div></>}
   </main>;
 }
 
@@ -325,7 +331,7 @@ function Fim({ p, deNovo, voltar }: { p: Partida; deNovo: () => void; voltar?: (
   const v = vencedor(p);
   const [portas, setPortas] = useState(false), [paga, setPaga] = useState(false);
   useEffect(() => tocar("final"), []);
-  if (portas && v !== null) return <Portas quem={(1 - v) as 0 | 1} nomes={p.nomes} semente={p.prenda + 3} clima="normal" depois="Voltar ao resultado" pronto={() => { setPaga(true); setPortas(false); scrollTo(0, 0); }} />;
+  if (portas && v !== null) return <Portas quem={(1 - v) as 0 | 1} nomes={p.nomes} clima="normal" depois="Voltar ao resultado" pronto={() => { setPaga(true); setPortas(false); scrollTo(0, 0); }} />;
   return (
     <main className="tela final"><Cena /><Brilhos festa quantos={26} /><Brilhos quantos={10} /><BotaoSom />
       <div className="painel"><h1>{v === null ? "Empate!" : `${p.nomes[v]} venceu!`}</h1>

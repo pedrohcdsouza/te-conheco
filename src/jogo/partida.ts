@@ -1,5 +1,5 @@
-import { CARTAS } from "@/dados/cartas";
-import type { Carta, Etapa, Partida, Tipo } from "./tipos";
+import { CARTAS, PRENDAS, type Prenda } from "@/dados/cartas";
+import type { Carta, Clima, Etapa, Partida, Tipo } from "./tipos";
 
 export const POR_PARTIDA = 10;
 export const porId = new Map(CARTAS.map((c) => [c.id, c]));
@@ -86,9 +86,9 @@ const LIMPO = { segredo: null, palpite: null, certeza: false, valeu: null, ganho
 const irPara = (p: Partida, quem: 0 | 1, etapa: Etapa): Partida =>
   p.comQuem === quem ? { ...p, etapa } : { ...p, etapa: "passar", comQuem: quem, destino: etapa };
 
-export function comecar(nomes: [string, string], cartas: string[], sorte: Sorteio = Math.random): Partida {
+export function comecar(nomes: [string, string], cartas: string[]): Partida {
   return { nomes, cartas, indice: 0, etapa: "passar", destino: "segredo", comQuem: 0, ...LIMPO,
-    prenda: Math.floor(sorte() * 1000), placar: [0, 0], pontos: 0, maximo: cartas.reduce((s, id) => s + valorMaximo(porId.get(id)!), 0), descobertas: [] };
+    placar: [0, 0], pontos: 0, maximo: cartas.reduce((s, id) => s + valorMaximo(porId.get(id)!), 0), descobertas: [] };
 }
 
 export function guardarSegredo(p: Partida, valor: number): Partida {
@@ -126,20 +126,28 @@ export const julgar = (p: Partida, valeu: boolean): Partida =>
 /** Errar na Certeza custa uma prenda. Nas cartas quentes, ficar sem ponto sempre custa. */
 export const devePrenda = (p: Partida) => p.ganhou === 0 && (cartaDe(p).clima !== "normal" || (temAposta(cartaDe(p)) && p.certeza));
 
+/** Três prendas inéditas do mesmo clima, com pelo menos uma de fazer e uma de dizer. Quando acabam, a lista recomeça. */
+export function sortearPrendas(clima: Clima, vistas: ReadonlySet<string>, sorte: Sorteio = Math.random): { trio: Prenda[]; recomecar: boolean } {
+  const tirar = (l: Prenda[]) => { const a = embaralhar(l, sorte), f = a.find((x) => !x.d), d = a.find((x) => x.d); return f && d && a.length > 2 ? embaralhar([f, d, a.find((x) => x !== f && x !== d)!], sorte) : null; };
+  const novo = tirar(PRENDAS[clima].filter((x) => !vistas.has(x.t)));
+  return novo ? { trio: novo, recomecar: false } : { trio: tirar(PRENDAS[clima])!, recomecar: true };
+}
+
 export function avancar(p: Partida): Partida {
   if (p.etapa !== "resultado" && p.etapa !== "prenda") return p;
   if (p.indice + 1 >= p.cartas.length) return { ...p, etapa: "fim" };
-  const q = { ...p, ...LIMPO, indice: p.indice + 1, prenda: p.prenda + 3 };
+  const q = { ...p, ...LIMPO, indice: p.indice + 1 };
   return irPara(q, assuntoDe(q), "segredo");
 }
 
-/** Troca a carta por uma normal inédita, sem perder ponto. O assunto continua o mesmo. */
+/** Troca a carta por outra inédita do mesmo clima, sem perder ponto. Quando o clima acaba, entra uma normal. */
 export function trocar(p: Partida, vistas: ReadonlySet<string>, sorte: Sorteio = Math.random): Partida {
-  const normais = CARTAS.filter((c) => c.clima === "normal" && !p.cartas.includes(c.id));
-  const ineditas = normais.filter((c) => !vistas.has(c.id));
+  const atual = cartaDe(p), fora = CARTAS.filter((c) => !p.cartas.includes(c.id)), ineditas = fora.filter((c) => !vistas.has(c.id));
+  const mesmo = ineditas.filter((c) => c.clima === atual.clima), normais = ineditas.filter((c) => c.clima === "normal");
   // De preferência com o mesmo valor, para não desequilibrar a disputa.
-  const iguais = ineditas.filter((c) => valorIndividual(c) === valorIndividual(cartaDe(p)));
-  const nova = embaralhar(iguais.length ? iguais : ineditas.length ? ineditas : normais, sorte)[0];
+  const iguais = (l: Carta[]) => l.filter((c) => valorIndividual(c) === valorIndividual(atual));
+  const opcoes = [iguais(mesmo), mesmo, iguais(normais), normais, fora.filter((c) => c.clima === "normal")].find((l) => l.length)!;
+  const nova = embaralhar(opcoes, sorte)[0];
   const cartas = p.cartas.map((id, i) => (i === p.indice ? nova.id : id));
   const q = { ...p, ...LIMPO, cartas, maximo: p.maximo - valorMaximo(cartaDe(p)) + valorMaximo(nova) };
   return irPara(q, assuntoDe(q), "segredo");
